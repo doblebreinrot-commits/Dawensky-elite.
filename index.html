@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Web de Aprendizaje | Dawensky Elite PRO</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root { --bg: #f9f9fb; --card: #ffffff; --text: #1d1d1f; --accent: #000000; --success: #34c759; --error: #ff3b30; --locked: #8e8e93; --progress-bg: #e5e5e7; --admin: #5856d6; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+
+        .view { display: none; width: 100%; max-width: 420px; flex-direction: column; align-items: center; justify-content: center; padding: 20px; flex-grow: 1; opacity: 0; transform: translateY(15px); transition: 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        .view.active { display: flex; opacity: 1; transform: translateY(0); }
+        .box { width: 100%; background: var(--card); border: 1px solid #e5e5e7; padding: 40px 25px; text-align: center; border-radius: 24px; box-shadow: 0 8px 24px rgba(0,0,0,0.02); }
+
+        h2 { font-weight: 600; margin-bottom: 30px; font-size: 1.5rem; }
+        .subtitle { font-size: 0.75rem; color: var(--locked); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; display: block; }
+
+        .progress-container { width: 100%; height: 6px; background: var(--progress-bg); border-radius: 10px; margin-bottom: 30px; overflow: hidden; }
+        .progress-fill { width: 0%; height: 100%; background: var(--accent); transition: width 0.4s ease; }
+
+        input, select { width: 100%; padding: 16px; margin-bottom: 15px; border: 1px solid #d2d2d7; outline: none; font-size: 1rem; border-radius: 14px; background: #f5f5f7; transition: 0.3s; }
+        input:focus { border-color: var(--accent); background: #fff; }
+
+        .btn-action { width: 100%; padding: 16px; background: var(--accent); color: white; border: none; font-weight: 600; cursor: pointer; border-radius: 14px; transition: 0.2s; }
+        .btn-action:active { transform: scale(0.97); }
+
+        #admin-trigger { display: none; margin-top: 15px; color: var(--admin); font-weight: 700; font-size: 12px; cursor: pointer; text-decoration: underline; }
+        .admin-table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 12px; }
+        .admin-table th, .admin-table td { border: 1px solid #eee; padding: 8px; text-align: left; }
+        .btn-small { padding: 4px 8px; font-size: 10px; border-radius: 6px; cursor: pointer; border: none; }
+        .btn-ban { background: var(--error); color: white; }
+
+        .module-item { width: 100%; background: var(--card); border: 1.5px solid #e5e5e7; padding: 20px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; border-radius: 18px; transition: 0.3s; }
+        .module-item.completed { border-color: var(--success); background: #f2faf4; }
+        .module-item.locked { opacity: 0.4; cursor: not-allowed; background: #f5f5f7; border-style: dashed; }
+
+        .pill-opt { background: #f5f5f7; border: 1px solid #e5e5e7; padding: 12px; margin: 8px 0; border-radius: 12px; cursor: pointer; transition: 0.2s; font-weight: 500; }
+        .pill-opt:active { background: #eee; }
+        .slot-ans { font-size: 24px; font-weight: 700; margin: 20px 0; border-bottom: 2px solid #000; display: inline-block; min-width: 100px; }
+
+        #toast { position: fixed; top: -100px; left: 50%; transform: translateX(-50%); background: #1d1d1f; color: white; padding: 12px 24px; border-radius: 30px; font-size: 0.85rem; transition: 0.5s; z-index: 9999; }
+        #toast.show { top: 30px; }
+        footer { padding: 40px; font-size: 9px; letter-spacing: 2px; color: #bbb; text-align: center; margin-top: auto; }
+    </style>
+</head>
+<body>
+
+    <div id="toast"></div>
+
+    <section id="v-login" class="view active">
+        <div class="box">
+            <span class="subtitle">Dawensky Engine</span>
+            <h2>Acceso Seguro</h2>
+            <input type="email" id="l-email" placeholder="Correo electrónico" oninput="App.checkAdminTrap(this.value)">
+            <input type="password" id="l-pass" placeholder="Contraseña">
+            <button class="btn-action" onclick="App.login()">Entrar</button>
+            <div id="admin-trigger" onclick="App.openAdminAuth()">MODO ADMINISTRADOR</div>
+            <p onclick="App.go('v-reg')" style="margin-top:20px; font-size: 11px; cursor:pointer; color: #0066cc; font-weight: 600;">¿Nuevo aquí? Crea una cuenta</p>
+        </div>
+    </section>
+
+    <section id="v-reg" class="view">
+        <div class="box">
+            <span class="subtitle">Registro Élite</span>
+            <h2>Nueva Cuenta</h2>
+            <input type="text" id="r-name" placeholder="Nombre completo">
+            <input type="email" id="r-email" placeholder="Correo electrónico">
+            <input type="password" id="r-pass" placeholder="Contraseña">
+            <button class="btn-action" onclick="App.register()">Registrarme</button>
+            <p onclick="App.go('v-login')" style="margin-top:20px; font-size: 11px; cursor:pointer; font-weight: 600;">Ya tengo cuenta</p>
+        </div>
+    </section>
+
+    <section id="v-dash" class="view">
+        <div style="width: 100%;">
+            <span class="subtitle" id="user-display">BIENVENIDO</span>
+            <h2 style="text-align: left; margin-bottom: 25px;">Mis Módulos</h2>
+            <div id="mod-container"></div>
+            <button class="btn-action" style="margin-top:10px; background:#f5f5f7; color:#333;" onclick="App.sendSuggestion()">Enviar Sugerencia</button>
+            <button onclick="App.logout()" style="color:var(--error); background:none; border:none; font-size:11px; font-weight:700; cursor:pointer; margin-top:25px;">CERRAR SESIÓN</button>
+        </div>
+    </section>
+
+    <section id="v-admin" class="view">
+        <div class="box" style="max-width: 100%; width: 100%;">
+            <span class="subtitle">Panel de Control</span>
+            <h2 style="margin-bottom:10px;">Administración</h2>
+            <div style="text-align:left; overflow-x:auto;">
+                <h3 style="font-size:12px; margin: 15px 0 5px;">ESTUDIANTES:</h3>
+                <table class="admin-table" id="admin-user-list"></table>
+                
+                <h3 style="font-size:12px; margin: 20px 0 5px;">SUGERENCIAS:</h3>
+                <div id="admin-suggestions" style="font-size:11px; background:#f5f5f7; padding:10px; border-radius:10px; margin-bottom:20px;"></div>
+
+                <div style="border-top: 2px solid #eee; padding-top: 15px;">
+                    <h3 style="font-size:12px; margin-bottom: 10px;">MAGO: AÑADIR VOCABULARIO</h3>
+                    <input type="text" id="adm-esp" placeholder="Palabra (Español)" style="padding:10px; margin-bottom:5px;">
+                    <input type="text" id="adm-eng" placeholder="Traducción (Inglés)" style="padding:10px; margin-bottom:5px;">
+                    <select id="adm-lvl" style="padding:10px; margin-bottom:10px;">
+                        <option value="1">Módulo 1</option>
+                        <option value="2">Módulo 2</option>
+                        <option value="3">Módulo 3</option>
+                        <option value="4">Módulo 4</option>
+                        <option value="5">Módulo 5</option>
+                        <option value="6">Módulo 6</option>
+                    </select>
+                    <button class="btn-action" onclick="App.addWord()">Guardar Palabra</button>
+                </div>
+            </div>
+            <button class="btn-action" style="margin-top:20px; background:#f5f5f7; color:#333;" onclick="App.go('v-login')">Volver</button>
+        </div>
+    </section>
+
+    <section id="v-game" class="view">
+        <div class="progress-container"><div id="p-fill" class="progress-fill"></div></div>
+        <div id="ui-classic" style="width:100%; text-align:center;">
+            <div class="speaker-box" onclick="App.speak()" style="width:70px; height:70px; border:1px solid #eee; border-radius:50%; margin: 0 auto 20px; display:flex; align-items:center; justify-content:center; cursor:pointer;"><i class="fa-solid fa-volume-high"></i></div>
+            <p id="q-hint" style="font-size: 11px; color: var(--locked);"></p>
+            <div class="slot-ans" id="q-ans">___</div>
+            <div id="q-opts"></div>
+        </div>
+        <div id="feedback" style="margin-top: 25px; font-weight: 800; height: 20px;"></div>
+    </section>
+
+    <footer>© 2026 DAWENSKY ENGINE ELITE | V.ROOT</footer>
+
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+      import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics.js";
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyB_pLt09iRY1_HJR4XfCILHLHC1w6WXdbI",
+        authDomain: "dawenskyelite.firebaseapp.com",
+        projectId: "dawenskyelite",
+        storageBucket: "dawenskyelite.firebasestorage.app",
+        messagingSenderId: "643475758922",
+        appId: "1:643475758922:web:7240bb5bd938083ec82bb3",
+        measurementId: "G-RMR1R0LP3R"
+      };
+
+      const app = initializeApp(firebaseConfig);
+      const analytics = getAnalytics(app);
+      console.log("Firebase conectado correctamente");
+    </script>
+
+    <script>
+    const App = (() => {
+        const SALT = "D4W3NSKY_ELITE_ROOT_2026";
+        const ADMIN_KEY = "1234dawensky";
+        let VOCAB = [
+            { esp: "Hola", eng: "Hello", d: 1 }, { esp: "Cielo", eng: "Sky", d: 1 },
+            { esp: "Tiempo", eng: "Time", d: 3 }, { esp: "Éxito", eng: "Success", d: 4 },
+            { esp: "Seguridad", eng: "Security", d: 5 }, { esp: "Integridad", eng: "Integrity", d: 6 }
+        ];
+
+        let state = { db: [], suggestions: [], user: null, lvl: 1, step: 0, qs: [] };
+
+        const hash = (e, l) => btoa(`${e}:${l}:${SALT}`);
+        const toast = (m) => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); };
+        
+        const save = () => {
+            localStorage.setItem('daw_db_final', btoa(JSON.stringify(state.db)));
+            localStorage.setItem('daw_sug_final', JSON.stringify(state.suggestions));
+            localStorage.setItem('daw_vocab_custom', JSON.stringify(VOCAB));
+        };
+
+        const load = () => {
+            const r = localStorage.getItem('daw_db_final');
+            state.db = r ? JSON.parse(atob(r)) : [];
+            const s = localStorage.getItem('daw_sug_final');
+            state.suggestions = s ? JSON.parse(s) : [];
+            const v = localStorage.getItem('daw_vocab_custom');
+            if(v) {
+                const custom = JSON.parse(v);
+                custom.forEach(w => { if(!VOCAB.find(x => x.esp === w.esp)) VOCAB.push(w); });
+            }
+        };
+
+        const navigate = (id) => {
+            document.querySelectorAll('.view').forEach(v => { v.classList.remove('active'); setTimeout(() => v.style.display='none', 500); });
+            const t = document.getElementById(id); t.style.display='flex'; setTimeout(() => t.classList.add('active'), 50);
+        };
+
+        const checkIntegrity = (u) => {
+            if(u.h !== hash(u.email, u.lv)) { u.lv = 1; u.h = hash(u.email, 1); save(); return false; }
+            return true;
+        };
+
+        load();
+
+        return {
+            checkAdminTrap: (val) => {
+                document.getElementById('admin-trigger').style.display = (val === "@estudiante.root/panel-admin/dawensky") ? "block" : "none";
+            },
+            openAdminAuth: () => {
+                const pass = prompt("Introduzca Clave Secreta Administrativa:");
+                if(pass === ADMIN_KEY) { App.renderAdmin(); navigate('v-admin'); } else { toast("Acceso Denegado"); }
+            },
+            renderAdmin: () => {
+                const list = document.getElementById('admin-user-list');
+                list.innerHTML = "<tr><th>Nombre</th><th>Nivel</th><th>Acción</th></tr>";
+                state.db.forEach(u => {
+                    list.innerHTML += `<tr><td>${u.name}</td><td>${u.lv}</td><td><button class="btn-small btn-ban" onclick="App.punishUser('${u.email}')">Sancionar</button></td></tr>`;
+                });
+                const sugBox = document.getElementById('admin-suggestions');
+                sugBox.innerHTML = state.suggestions.length ? state.suggestions.map(s => `<p style="border-bottom:1px solid #ddd; padding:5px;">- ${s}</p>`).join('') : "No hay sugerencias.";
+            },
+            addWord: () => {
+                const esp = document.getElementById('adm-esp').value, eng = document.getElementById('adm-eng').value, lvl = parseInt(document.getElementById('adm-lvl').value);
+                if(!esp || !eng) return toast("Llena los campos, bro");
+                VOCAB.push({ esp, eng, d: lvl });
+                save();
+                document.getElementById('adm-esp').value = ""; document.getElementById('adm-eng').value = "";
+                toast("¡Palabra añadida con éxito!");
+            },
+            punishUser: (email) => {
+                const msg = prompt("Mensaje de sanción:");
+                const u = state.db.find(x => x.email === email);
+                if(u) { u.lv = 1; u.msg = msg; u.h = hash(u.email, 1); save(); App.renderAdmin(); toast("Usuario sancionado."); }
+            },
+            sendSuggestion: () => {
+                const s = prompt("¿Sugerencia?");
+                if(s) { state.suggestions.push(`${state.user.name}: ${s}`); save(); toast("Recibido."); }
+            },
+            register: () => {
+                const n = document.getElementById('r-name').value, e = document.getElementById('r-email').value, p = document.getElementById('r-pass').value;
+                if(!n || !e || !p) return toast("Faltan datos");
+                state.db.push({ name: n, email: e, pass: p, lv: 1, h: hash(e, 1), msg: "" });
+                save(); toast("Listo."); navigate('v-login');
+            },
+            login: () => {
+                const e = document.getElementById('l-email').value, p = document.getElementById('l-pass').value;
+                const u = state.db.find(x => x.email === e && x.pass === p);
+                if(u) {
+                    if(!checkIntegrity(u)) toast("Nivel reseteado por seguridad.");
+                    if(u.msg) { alert(`ADMIN: ${u.msg}`); u.msg = ""; save(); }
+                    state.user = u;
+                    document.getElementById('user-display').textContent = `HOLA, ${u.name.toUpperCase()}`;
+                    App.renderModules(); navigate('v-dash');
+                } else toast("Datos incorrectos");
+            },
+            renderModules: () => {
+                const c = document.getElementById('mod-container'); c.innerHTML = "";
+                for(let i=1; i<=6; i++) {
+                    const isComp = i < state.user.lv, isLock = i > state.user.lv;
+                    const item = document.createElement('div');
+                    item.className = `module-item ${isComp?'completed':''} ${isLock?'locked':''}`;
+                    item.innerHTML = `<span>Módulo 0${i}</span> <i class="fa-solid fa-${isLock?'lock':(isComp?'check-circle':'chevron-right')}"></i>`;
+                    if(!isLock) item.onclick = () => App.startLevel(i);
+                    c.appendChild(item);
+                }
+            },
+            startLevel: (l) => {
+                state.lvl = l; state.step = 0;
+                const pool = VOCAB.filter(w => w.d <= l);
+                state.qs = pool.sort(() => Math.random() - 0.5).slice(0, 3)
+                    .map(w => ({ q: w.esp, a: w.eng, o: [w.eng, "Other", "Mistake"].sort(() => Math.random() - 0.5) }));
+                navigate('v-game'); App.renderQ();
+            },
+            renderQ: () => {
+                const q = state.qs[state.step];
+                document.getElementById('p-fill').style.width = `${(state.step / state.qs.length) * 100}%`;
+                document.getElementById('q-hint').textContent = `TRADUCE: ${q.q}`;
+                document.getElementById('q-ans').textContent = "___";
+                const box = document.getElementById('q-opts'); box.innerHTML = "";
+                q.o.forEach(o => {
+                    const b = document.createElement('div'); b.className = "pill-opt"; b.textContent = o;
+                    b.onclick = () => App.checkAns(o); box.appendChild(b);
+                });
+            },
+            checkAns: (val) => {
+                if(val.toLowerCase() === state.qs[state.step].a.toLowerCase()) {
+                    state.step++;
+                    if(state.step < state.qs.length) App.renderQ();
+                    else {
+                        confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+                        alert("Módulo superado.");
+                        if(state.lvl === state.user.lv && state.user.lv < 6) { state.user.lv++; state.user.h = hash(state.user.email, state.user.lv); save(); }
+                        App.renderModules(); navigate('v-dash');
+                    }
+                } else toast("Inténtalo de nuevo.");
+            },
+            speak: () => { const m = new SpeechSynthesisUtterance(state.qs[state.step].a); m.lang = 'en-US'; window.speechSynthesis.speak(m); },
+            go: (id) => navigate(id),
+            logout: () => { state.user = null; navigate('v-login'); }
+        };
+    })();
+    </script>
+</body>
+</html>
